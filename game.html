@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Pig Cheese Robot</title>
+  <style>
+    body {
+      margin: 0;
+      background: #222;
+      color: white;
+      font-family: Arial;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    canvas {
+      background: #87ceeb;
+      display: block;
+      margin: 10px auto;
+      border: 4px solid white;
+    }
+
+    button {
+      font-size: 22px;
+      padding: 10px 20px;
+      margin: 5px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🐷 Pig Cheese Robot 🤖</h1>
+<p>Move the pig, collect cheese, avoid the robot!</p>
+
+<button onclick="startGame()">Start / Restart</button>
+
+<canvas id="game" width="500" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let pig, cheese, robot, score, gameOver, started;
+
+function startGame() {
+  pig = { x: 50, y: 200, size: 35, speed: 5 };
+  cheese = { x: 300, y: 200, size: 28 };
+  robot = { x: 430, y: 200, size: 40, speed: 1.2 }; // slower robot
+  score = 0;
+  gameOver = false;
+  started = true;
+}
+
+const keys = {};
+
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+function movePig() {
+  if (keys["ArrowUp"]) pig.y -= pig.speed;
+  if (keys["ArrowDown"]) pig.y += pig.speed;
+  if (keys["ArrowLeft"]) pig.x -= pig.speed;
+  if (keys["ArrowRight"]) pig.x += pig.speed;
+
+  pig.x = Math.max(0, Math.min(canvas.width - pig.size, pig.x));
+  pig.y = Math.max(0, Math.min(canvas.height - pig.size, pig.y));
+}
+
+function moveRobot() {
+  if (robot.x < pig.x) robot.x += robot.speed;
+  if (robot.x > pig.x) robot.x -= robot.speed;
+  if (robot.y < pig.y) robot.y += robot.speed;
+  if (robot.y > pig.y) robot.y -= robot.speed;
+}
+
+function touching(a, b) {
+  return (
+    a.x < b.x + b.size &&
+    a.x + a.size > b.x &&
+    a.y < b.y + b.size &&
+    a.y + a.size > b.y
+  );
+}
+
+function drawEmoji(emoji, obj) {
+  ctx.font = obj.size + "px Arial";
+  ctx.fillText(emoji, obj.x, obj.y + obj.size);
+}
+
+// 🔊 Oink sound (simple beep style)
+function oink() {
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc.type = "square";
+  osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.2);
+
+  gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.2);
+}
+
+function newCheese() {
+  cheese.x = Math.random() * (canvas.width - cheese.size);
+  cheese.y = Math.random() * (canvas.height - cheese.size);
+}
+
+function update() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (!started) {
+    ctx.font = "28px Arial";
+    ctx.fillText("Press Start!", 170, 200);
+    requestAnimationFrame(update);
+    return;
+  }
+
+  if (gameOver) {
+    ctx.font = "32px Arial";
+    ctx.fillText("Game Over!", 160, 170);
+    ctx.font = "22px Arial";
+    ctx.fillText("Score: " + score, 205, 210);
+    ctx.fillText("Press Start to play again", 130, 250);
+    requestAnimationFrame(update);
+    return;
+  }
+
+  movePig();
+  moveRobot();
+
+  if (touching(pig, cheese)) {
+    score++;
+    pig.size += 2; // pig grows!
+    robot.speed += 0.05; // slight increase over time
+    newCheese();
+    oink(); // 🔊 sound!
+  }
+
+  if (touching(pig, robot)) {
+    gameOver = true;
+  }
+
+  drawEmoji("🐷", pig);
+  drawEmoji("🧀", cheese);
+  drawEmoji("🤖", robot);
+
+  ctx.fillStyle = "black";
+  ctx.font = "22px Arial";
+  ctx.fillText("Score: " + score, 10, 30);
+
+  requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+</html>
